@@ -1,0 +1,23 @@
+{
+  "theme": "tokyo-night-transparent",
+  "locale": "en",
+  "editor": {
+    "use_terminal_bg": true,
+    "mouse_wheel_scroll_lines": 1
+  },
+  "file_explorer": {
+    "width": "22%",
+    "show_hidden": true
+  },
+  "lsp": {
+    "python": [
+      {
+        "command": "ty",
+        "args": ["server"],
+        "enabled": true,
+        "auto_start": true,
+        "root_markers": ["pyproject.toml", "uv.lock", ".venv", ".git"]
+      }
+    ]
+  }
+}

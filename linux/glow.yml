@@ -1,0 +1,6 @@
+# Tokyo Night transparent Markdown rendering (matches fresh, eza & prompt)
+style: "tokyo-night"
+mouse: true
+pager: false
+width: 0
+loadRemoteImages: false

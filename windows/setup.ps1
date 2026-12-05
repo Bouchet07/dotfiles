@@ -1,4 +1,4 @@
-param(
+﻿param(
     [switch]$noinstall = $false,
     [switch]$Relaunched = $false
 )
@@ -26,9 +26,9 @@ if (-not $currentPrincipal.IsInRole([Security.Principal.WindowsBuiltInRole]::Adm
 }
 
 # --- 2. Dynamic Path Discovery ---
-$dotfilesDir  = $PSScriptRoot 
-$envPath      = Join-Path $HOME "Desktop\env"
-$scriptPath   = Join-Path $dotfilesDir "scripts"
+$dotfilesDir   = $PSScriptRoot 
+$envPath       = Join-Path $HOME "Desktop\env"
+$scriptPath    = Join-Path (Split-Path $dotfilesDir -Parent) "scripts"
 $sourceProfile = Join-Path $dotfilesDir "Microsoft.PowerShell_profile.ps1"
 
 # Utility function with improved alignment for wide icons
@@ -89,7 +89,7 @@ Write-Status "💻" "OS Version" "$osName (Build $osBuild)"
 # --- 4. Profile Symlinking ---
 $targetProfile = $PROFILE
 if (Test-Path $sourceProfile) {
-    $isLink = (Get-Item $targetProfile -ErrorAction SilentlyContinue).Attributes -match "ReparsePoint"
+    $isLink = ((Get-Item $targetProfile -ErrorAction SilentlyContinue).Attributes -match "ReparsePoint") -and (Test-Path $targetProfile)
     if ($isLink) {
         Write-Status "🔗" "PowerShell Profile" "Linked"
     } else {
@@ -225,7 +225,7 @@ if (Test-Path $sourceSettings) {
     # Ensure the Terminal directory exists (it might not on a brand new install)
     if (!(Test-Path $wtSettingsDir)) { New-Item -ItemType Directory -Path $wtSettingsDir -Force | Out-Null }
 
-    $isLink = (Get-Item $wtSettingsFile -ErrorAction SilentlyContinue).Attributes -match "ReparsePoint"
+    $isLink = ((Get-Item $wtSettingsFile -ErrorAction SilentlyContinue).Attributes -match "ReparsePoint") -and (Test-Path $wtSettingsFile)
     
     if ($isLink) {
         Write-Status "🎨" "Terminal Settings" "Linked"
@@ -254,7 +254,7 @@ if (!(Test-Path $microThemesDir)) { New-Item -ItemType Directory -Path $microThe
 
 # Link the Theme File
 if (Test-Path $sourceThemeFile) {
-	    $isLink = (Get-Item $targetThemeFile -ErrorAction SilentlyContinue).Attributes -match "ReparsePoint"
+	    $isLink = ((Get-Item $targetThemeFile -ErrorAction SilentlyContinue).Attributes -match "ReparsePoint") -and (Test-Path $targetThemeFile)
     
     if ($isLink) {
 	        Write-Status "��" "Micro Theme" "Linked"
@@ -269,7 +269,7 @@ if (Test-Path $sourceThemeFile) {
 
 # Link the Settings File (Applies the theme automatically)
 if (Test-Path $sourceMicroSettings) {
-	    $isLink = (Get-Item $targetMicroSettings -ErrorAction SilentlyContinue).Attributes -match "ReparsePoint"
+	    $isLink = ((Get-Item $targetMicroSettings -ErrorAction SilentlyContinue).Attributes -match "ReparsePoint") -and (Test-Path $targetMicroSettings)
     
     if ($isLink) {
 	        Write-Status "⚙️" "Micro Settings" "Linked"

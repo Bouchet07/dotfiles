@@ -69,6 +69,12 @@ specs = [
     ("cli/cli",               lambda t: f"https://github.com/cli/cli/releases/download/{t}/gh_{t.lstrip('v')}_linux_amd64.tar.gz", "gh"),
     ("dandavison/delta",      lambda t: f"https://github.com/dandavison/delta/releases/download/{t}/delta-{t}-x86_64-unknown-linux-musl.tar.gz", "delta"),
     ("jesseduffield/lazygit", lambda t: f"https://github.com/jesseduffield/lazygit/releases/download/{t}/lazygit_{t.lstrip('v')}_linux_x86_64.tar.gz", "lazygit"),
+    ("eza-community/eza",     lambda t: f"https://github.com/eza-community/eza/releases/download/{t}/eza_x86_64-unknown-linux-musl.tar.gz", "eza"),
+    ("dundee/gdu",            lambda t: f"https://github.com/dundee/gdu/releases/download/{t}/gdu_linux_amd64_static.tgz", "gdu"),
+    ("sinelaw/fresh",         lambda t: f"https://github.com/sinelaw/fresh/releases/download/{t}/fresh-editor-x86_64-unknown-linux-musl.tar.gz", "fresh"),
+    ("sharkdp/bat",           lambda t: f"https://github.com/sharkdp/bat/releases/download/{t}/bat-{t}-x86_64-unknown-linux-musl.tar.gz", "bat"),
+    ("charmbracelet/glow",    lambda t: f"https://github.com/charmbracelet/glow/releases/download/{t}/glow_{t.lstrip('v')}_Linux_x86_64.tar.gz", "glow"),
+    ("jqlang/jq",             lambda t: f"https://github.com/jqlang/jq/releases/download/{t}/jq-linux-amd64", "jq"),
 ]
 
 with tempfile.TemporaryDirectory() as tmp:
@@ -78,15 +84,34 @@ with tempfile.TemporaryDirectory() as tmp:
             print(f"    \033[90m· {bin_name:<12} already installed\033[0m")
             continue
         tag = latest_tag(repo)
+        url = url_fn(tag)
         print(f"    \033[36m→\033[0m \033[97m{bin_name:<12}\033[0m \033[90minstalling {tag}...\033[0m")
-        tgz = os.path.join(tmp, f"{bin_name}.tar.gz")
-        urllib.request.urlretrieve(url_fn(tag), tgz)
-        with tarfile.open(tgz, "r:gz") as tf:
-            member = next(m for m in tf.getmembers() if os.path.basename(m.name) == bin_name and m.isfile())
-            with tf.extractfile(member) as src, open(dst, "wb") as f:
-                shutil.copyfileobj(src, f)
-            os.chmod(dst, 0o755)
+        if url.endswith((".tar.gz", ".tgz")):
+            tgz = os.path.join(tmp, f"{bin_name}.tar.gz")
+            urllib.request.urlretrieve(url, tgz)
+            with tarfile.open(tgz, "r:gz") as tf:
+                member = next(
+                    m for m in tf.getmembers()
+                    if m.isfile() and (os.path.basename(m.name) == bin_name or os.path.basename(m.name).startswith(f"{bin_name}_linux"))
+                )
+                with tf.extractfile(member) as src, open(dst, "wb") as f:
+                    shutil.copyfileobj(src, f)
+        else:
+            urllib.request.urlretrieve(url, dst)
+        os.chmod(dst, 0o755)
 EOF
+
+  # Python tooling via uv (ty = language server for fresh, ruff = linter/formatter)
+  if command -v uv >/dev/null 2>&1; then
+    for tool in ty ruff; do
+      if command -v "$tool" >/dev/null 2>&1 && [ "$UPDATE_TOOLS" -ne 1 ]; then
+        printf "    ${gray}· %-12s already installed${reset}\n" "$tool"
+      else
+        printf "    ${cyan}→${reset} ${white}%-12s${reset} ${gray}installing via uv tool...${reset}\n" "$tool"
+        uv tool install --upgrade "$tool" >/dev/null 2>&1
+      fi
+    done
+  fi
 fi
 
 # --- 2. Symlink configs ---
@@ -115,6 +140,9 @@ link_file "$DOTFILES_LINUX/.bashrc"            "$HOME/.bashrc"
 link_file "$DOTFILES_LINUX/.inputrc"           "$HOME/.inputrc"
 link_file "$DOTFILES_LINUX/.gitconfig"         "$HOME/.gitconfig"
 link_file "$DOTFILES_LINUX/lazygit-config.yml" "$HOME/.config/lazygit/config.yml"
+link_file "$DOTFILES_LINUX/glow.yml"           "$HOME/.config/glow/glow.yml"
+link_file "$DOTFILES_LINUX/fresh-config.json"  "$HOME/.config/fresh/config.json"
+link_file "$DOTFILES_LINUX/fresh-theme.json"   "$HOME/.config/fresh/themes/tokyo-night-transparent.json"
 link_file "$DOTFILES_LINUX/tsetup"             "$HOME/utils/tsetup"
 
 printf "\n ${cyan}Done.${reset}\n"

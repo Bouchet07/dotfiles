@@ -1,4 +1,4 @@
-param(
+﻿param(
     [switch]$noinstall = $false,
     [switch]$Relaunched = $false
 )
@@ -14,7 +14,7 @@ param(
 $Config = @{
     DotfilesDir   = $PSScriptRoot
     EnvPath       = Join-Path $HOME "Desktop\env"
-    ScriptPath    = Join-Path $PSScriptRoot "scripts"
+    ScriptPath    = Join-Path (Split-Path $PSScriptRoot -Parent) "scripts"
     SourceProfile = Join-Path $PSScriptRoot "Microsoft.PowerShell_profile.ps1"
     SourceWtSet   = Join-Path $PSScriptRoot "settings.json"
     Requirements  = Join-Path $PSScriptRoot "requirements.txt"
@@ -199,7 +199,7 @@ function Start-AsyncInstallations {
 #region 4. SYSTEM TWEAKS & CONFIGURATION
 function Set-ProfileSymlinks {
     if (Test-Path $Config.SourceProfile) {
-        $isLink = (Get-Item $PROFILE -ErrorAction SilentlyContinue).Attributes -match "ReparsePoint"
+        $isLink = ((Get-Item $PROFILE -ErrorAction SilentlyContinue).Attributes -match "ReparsePoint") -and (Test-Path $PROFILE)
         if ($isLink) { Write-TaskStatus "🔗" "PowerShell Profile" "Linked" } else {
             Write-TaskStatus "🔗" "PowerShell Profile" "Updating..." $true
             if (Test-Path $PROFILE) { Move-Item $PROFILE "$PROFILE.bak_$(Get-Date -Format 'yyyyMMdd')" -Force }
@@ -280,7 +280,7 @@ function Set-SystemConfigurations {
     $wtFile = Join-Path $wtDir "settings.json"
     if (Test-Path $Config.SourceWtSet) {
         if (!(Test-Path $wtDir)) { New-Item -ItemType Directory -Path $wtDir -Force | Out-Null }
-        if ((Get-Item $wtFile -ErrorAction SilentlyContinue).Attributes -match "ReparsePoint") {
+        if (((Get-Item $wtFile -ErrorAction SilentlyContinue).Attributes -match "ReparsePoint") -and (Test-Path $wtFile)) {
             Write-TaskStatus "🎨" "Terminal Settings" "Linked"
         } else {
             Write-TaskStatus "🎨" "Terminal Settings" "Linking..." $true

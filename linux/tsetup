@@ -1,9 +1,60 @@
 #!/usr/bin/env bash
-# Bootstrap or attach to the paired (shell + agy) tmux workspace on Hermes 2.
+# Manage the two-dimension tmux workspace (`w` = shells, `agy` = agents) on Hermes 2.
 set -euo pipefail
 
-SESSION="${1:-w}"
 AGY_CMD="agy --dangerously-skip-permissions"
+
+# ── Internal subcommands invoked by Ctrl+b a in ~/.tmux.conf ──────────────────
+if [ "${1:-}" = "--toggle" ]; then
+  client="$2"
+  cur_session="$3"
+  idx="$4"
+  win_name="$5"
+  pane_path="$6"
+
+  if [ "$cur_session" = "agy" ]; then
+    if tmux list-windows -t "w:${idx}" >/dev/null 2>&1; then
+      exec tmux switch-client -c "$client" -t "w:${idx}"
+    else
+      exec tmux switch-client -c "$client" -t "w"
+    fi
+  fi
+
+  if tmux list-windows -t "agy:${idx}" >/dev/null 2>&1; then
+    exec tmux switch-client -c "$client" -t "agy:${idx}"
+  fi
+
+  label="${win_name:-$(basename "$pane_path")}"
+  printf -v cmd '%q --spawn-agy %q %q %q %q' "$HOME/utils/tsetup" "$client" "$idx" "$label" "$pane_path"
+  tmux confirm-before -t "$client" -p "Start agy for ${idx}:${label}? (y/n)" "run-shell -b \"$cmd\"" || true
+  exit 0
+fi
+
+if [ "${1:-}" = "--spawn-agy" ]; then
+  client="$2"
+  idx="$3"
+  label="$4"
+  pane_path="$5"
+
+  if ! tmux has-session -t "agy" 2>/dev/null; then
+    tmux new-session -d -s "agy" -n "$label" -c "$pane_path"
+    tmux set-option -t "agy" renumber-windows off
+    first_idx="$(tmux display-message -t "agy" -p '#I')"
+    if [ "$first_idx" != "$idx" ]; then
+      tmux move-window -s "agy:${first_idx}" -t "agy:${idx}"
+    fi
+  elif ! tmux list-windows -t "agy:${idx}" >/dev/null 2>&1; then
+    tmux set-option -t "agy" renumber-windows off
+    tmux new-window -d -t "agy:${idx}" -n "$label" -c "$pane_path"
+  fi
+
+  tmux set-window-option -t "agy:${idx}" automatic-rename off
+  tmux send-keys -t "agy:${idx}" "$AGY_CMD" C-m
+  exec tmux switch-client -c "$client" -t "agy:${idx}"
+fi
+
+# ── Normal bootstrap / attach (`tsetup`) ──────────────────────────────────────
+SESSION="${1:-w}"
 
 if tmux has-session -t "$SESSION" 2>/dev/null; then
   if [ -n "${TMUX:-}" ]; then
@@ -13,37 +64,36 @@ if tmux has-session -t "$SESSION" 2>/dev/null; then
   fi
 fi
 
-PAIRS=(
+PROJECTS=(
   "bench:/home/bio/dbouchet/bench-xecg"
   "cpc:/home/bio/dbouchet/cpc-12lead-ecg"
   "hermes:/home/bio/dbouchet/utils/hermes-tools"
   "~:/home/bio/dbouchet"
 )
 
-first=1
-win_idx=1
-for entry in "${PAIRS[@]}"; do
+idx=1
+for entry in "${PROJECTS[@]}"; do
   name="${entry%%:*}"
   dir="${entry#*:}"
 
-  if [ "$first" -eq 1 ]; then
-    tmux new-session -d -s "$SESSION" -n "$name" -c "$dir"
-    first=0
+  if [ "$idx" -eq 1 ]; then
+    tmux new-session -d -s "w" -n "$name" -c "$dir"
+    tmux new-session -d -s "agy" -n "$name" -c "$dir"
+    tmux set-option -t "agy" renumber-windows off
   else
-    tmux new-window -t "${SESSION}:${win_idx}" -n "$name" -c "$dir"
+    tmux new-window -d -t "w:${idx}" -n "$name" -c "$dir"
+    tmux new-window -d -t "agy:${idx}" -n "$name" -c "$dir"
   fi
-  tmux set-window-option -t "${SESSION}:${win_idx}" automatic-rename off
 
-  agy_idx=$((win_idx + 1))
-  tmux new-window -t "${SESSION}:${agy_idx}" -c "$dir"
-  tmux rename-window -t "${SESSION}:${agy_idx}" ""
-  tmux set-window-option -t "${SESSION}:${agy_idx}" automatic-rename off
-  tmux send-keys -t "${SESSION}:${agy_idx}" "$AGY_CMD" C-m
+  tmux set-window-option -t "w:${idx}" automatic-rename off
+  tmux set-window-option -t "agy:${idx}" automatic-rename off
+  tmux send-keys -t "agy:${idx}" "$AGY_CMD" C-m
 
-  win_idx=$((win_idx + 2))
+  idx=$((idx + 1))
 done
 
-tmux select-window -t "${SESSION}:1"
+tmux select-window -t "w:1"
+tmux select-window -t "agy:1"
 
 if [ -n "${TMUX:-}" ]; then
   exec tmux switch-client -t "$SESSION"
