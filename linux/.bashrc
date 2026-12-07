@@ -116,13 +116,17 @@ if ! shopt -oq posix; then
   fi
 fi
 
-if [ "$HOSTNAME" = "hermes2" ]; then
+if [ "${HOSTNAME:-}" = "hermes2" ]; then
   ulimit -v 8000000
 fi
 
-. "$HOME/.local/bin/env"
+[ -f "$HOME/.local/bin/env" ] && . "$HOME/.local/bin/env"
 
-export PATH="/home/bio/dbouchet/utils:$PATH"
+for __p in "/snap/bin" "$HOME/.local/bin" "$HOME/utils"; do
+  [ -d "$__p" ] && [[ ":$PATH:" != *":$__p:"* ]] && PATH="$__p:$PATH"
+done
+unset __p
+export PATH
 
 clip() {
   local data
@@ -134,12 +138,18 @@ clip() {
   fi
 }
 
-# Added by Antigravity CLI installer
-export PATH="/home/bio/dbouchet/.local/bin:$PATH"
 export EDITOR="fresh"
 export VISUAL="fresh"
 alias agyd='agy --dangerously-skip-permissions'
 alias lg='lazygit'
+alias bt='btop'
+ld() {
+  if [ -w /var/run/docker.sock ]; then
+    lazydocker "$@"
+  else
+    sudo env "PATH=$HOME/.local/bin:/snap/bin:$PATH" "XDG_CONFIG_HOME=${XDG_CONFIG_HOME:-$HOME/.config}" lazydocker "$@"
+  fi
+}
 alias sb='source ~/.bashrc && bind -f ~/.inputrc && hash -r'
 alias reload='sb'
 
@@ -270,10 +280,11 @@ __build_prompt() {
     xterm*|rxvt*|tmux*) PS1+="\[\e]0;\u@\h: \w\a\]" ;;
   esac
 
-  # Show @node badge only when SSH'd onto a worker node (hidden on hermes2)
-  if [ "${HOSTNAME:-}" != "hermes2" ]; then
-    PS1+="${c_host}@\h ${c_rst}"
-  fi
+  # Show @node badge only when SSH'd onto a worker node (hidden on primary hosts)
+  case "${HOSTNAME:-}" in
+    hermes2|tecnoserver) ;;
+    *) PS1+="${c_host}@\h ${c_rst}" ;;
+  esac
 
   # Path
   PS1+="${c_path}\w${c_rst}"

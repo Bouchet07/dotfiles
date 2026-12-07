@@ -1,0 +1,13 @@
+gui:
+  border: rounded
+  returnImmediately: true
+  theme:
+    activeBorderColor:
+      - "#00afff"
+      - bold
+    inactiveBorderColor:
+      - "#444444"
+    selectedLineBgColor:
+      - "#005f87"
+    optionsTextColor:
+      - "#00afff"

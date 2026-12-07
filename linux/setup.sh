@@ -17,6 +17,7 @@ done
 
 DOTFILES_LINUX="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 mkdir -p "$HOME/.local/bin" "$HOME/utils"
+export PATH="$HOME/.local/bin:$PATH"
 
 cyan=$'\033[36m'
 white=$'\033[97m'
@@ -75,6 +76,8 @@ specs = [
     ("sharkdp/bat",           lambda t: f"https://github.com/sharkdp/bat/releases/download/{t}/bat-{t}-x86_64-unknown-linux-musl.tar.gz", "bat"),
     ("charmbracelet/glow",    lambda t: f"https://github.com/charmbracelet/glow/releases/download/{t}/glow_{t.lstrip('v')}_Linux_x86_64.tar.gz", "glow"),
     ("jqlang/jq",             lambda t: f"https://github.com/jqlang/jq/releases/download/{t}/jq-linux-amd64", "jq"),
+    ("aristocratos/btop",     lambda t: f"https://github.com/aristocratos/btop/releases/download/{t}/btop-x86_64-unknown-linux-musl.tar.gz", "btop"),
+    ("jesseduffield/lazydocker", lambda t: f"https://github.com/jesseduffield/lazydocker/releases/download/{t}/lazydocker_{t.lstrip('v')}_Linux_x86_64.tar.gz", "lazydocker"),
 ]
 
 with tempfile.TemporaryDirectory() as tmp:
@@ -96,12 +99,26 @@ with tempfile.TemporaryDirectory() as tmp:
                 )
                 with tf.extractfile(member) as src, open(dst, "wb") as f:
                     shutil.copyfileobj(src, f)
+                if bin_name == "btop":
+                    themes_dir = os.path.expanduser("~/.config/btop/themes")
+                    os.makedirs(themes_dir, exist_ok=True)
+                    for tm in tf.getmembers():
+                        if tm.isfile() and tm.name.endswith(".theme"):
+                            tpath = os.path.join(themes_dir, os.path.basename(tm.name))
+                            with tf.extractfile(tm) as tsrc, open(tpath, "wb") as tf_out:
+                                shutil.copyfileobj(tsrc, tf_out)
         else:
             urllib.request.urlretrieve(url, dst)
         os.chmod(dst, 0o755)
 EOF
 
   # Python tooling via uv (ty = language server for fresh, ruff = linter/formatter)
+  if ! command -v uv >/dev/null 2>&1; then
+    printf "    ${cyan}→${reset} ${white}%-12s${reset} ${gray}installing via astral.sh...${reset}\n" "uv"
+    curl -LsSf https://astral.sh/uv/install.sh | env UV_NO_MODIFY_PATH=1 sh >/dev/null 2>&1
+  else
+    printf "    ${gray}· %-12s already installed${reset}\n" "uv"
+  fi
   if command -v uv >/dev/null 2>&1; then
     for tool in ty ruff; do
       if command -v "$tool" >/dev/null 2>&1 && [ "$UPDATE_TOOLS" -ne 1 ]; then
@@ -139,10 +156,20 @@ link_file "$DOTFILES_LINUX/.tmux.conf"         "$HOME/.tmux.conf"
 link_file "$DOTFILES_LINUX/.bashrc"            "$HOME/.bashrc"
 link_file "$DOTFILES_LINUX/.inputrc"           "$HOME/.inputrc"
 link_file "$DOTFILES_LINUX/.gitconfig"         "$HOME/.gitconfig"
-link_file "$DOTFILES_LINUX/lazygit-config.yml" "$HOME/.config/lazygit/config.yml"
-link_file "$DOTFILES_LINUX/glow.yml"           "$HOME/.config/glow/glow.yml"
-link_file "$DOTFILES_LINUX/fresh-config.json"  "$HOME/.config/fresh/config.json"
-link_file "$DOTFILES_LINUX/fresh-theme.json"   "$HOME/.config/fresh/themes/tokyo-night-transparent.json"
-link_file "$DOTFILES_LINUX/tsetup"             "$HOME/utils/tsetup"
+link_file "$DOTFILES_LINUX/lazygit-config.yml"    "$HOME/.config/lazygit/config.yml"
+link_file "$DOTFILES_LINUX/lazydocker-config.yml" "$HOME/.config/lazydocker/config.yml"
+link_file "$DOTFILES_LINUX/glow.yml"              "$HOME/.config/glow/glow.yml"
+link_file "$DOTFILES_LINUX/fresh-config.json"     "$HOME/.config/fresh/config.json"
+link_file "$DOTFILES_LINUX/fresh-theme.json"      "$HOME/.config/fresh/themes/tokyo-night-transparent.json"
+link_file "$DOTFILES_LINUX/tsetup"                "$HOME/utils/tsetup"
+
+# Seed btop.conf (copied instead of symlinked because btop rewrites btop.conf on exit)
+mkdir -p "$HOME/.config/btop"
+if [ ! -f "$HOME/.config/btop/btop.conf" ]; then
+  cp "$DOTFILES_LINUX/btop.conf" "$HOME/.config/btop/btop.conf"
+  printf "    ${cyan}→${reset} ${white}%-24s${reset} ${gray}(seeded from linux/btop.conf)${reset}\n" "~/.config/btop/btop.conf"
+else
+  printf "    ${gray}· %-24s already present${reset}\n" "~/.config/btop/btop.conf"
+fi
 
 printf "\n ${cyan}Done.${reset}\n"

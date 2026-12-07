@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Manage the two-dimension tmux workspace (`w` = shells, `agy` = agents) on Hermes 2.
+# Manage the two-dimension tmux workspace (`w` = shells, `agy` = agents) across Linux hosts.
 set -euo pipefail
 
 AGY_CMD="agy --dangerously-skip-permissions"
@@ -64,12 +64,24 @@ if tmux has-session -t "$SESSION" 2>/dev/null; then
   fi
 fi
 
-PROJECTS=(
-  "bench:/home/bio/dbouchet/bench-xecg"
-  "cpc:/home/bio/dbouchet/cpc-12lead-ecg"
-  "hermes:/home/bio/dbouchet/utils/hermes-tools"
-  "~:/home/bio/dbouchet"
-)
+case "${HOSTNAME:-$(hostname -s)}" in
+  tecnoserver)
+    PROJECTS=(
+      "docker:$HOME/docker"
+      "pwa:$HOME/docker/config/tecnoserver_pwa"
+      "dotfiles:$HOME/dotfiles"
+      "~:$HOME"
+    )
+    ;;
+  *)
+    PROJECTS=(
+      "bench:$HOME/bench-xecg"
+      "cpc:$HOME/cpc-12lead-ecg"
+      "hermes:$HOME/utils/hermes-tools"
+      "~:$HOME"
+    )
+    ;;
+esac
 
 idx=1
 for entry in "${PROJECTS[@]}"; do

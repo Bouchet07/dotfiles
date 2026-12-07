@@ -1,6 +1,6 @@
-# Linux / Hermes 2 Environment
+# Linux (`hermes2` & `tecnoserver`) Environment
 
-Rootless CLI stack, shell configuration, and paired `tmux` workspace for **Hermes 2** (and any Linux `x86_64` host without `sudo`).
+Rootless CLI stack, shell configuration, and paired `tmux` workspace for **Hermes 2**, **`tecnoserver`**, and any Linux `x86_64` host.
 
 ---
 
@@ -27,6 +27,8 @@ git clone git@github.com:Bouchet07/dotfiles.git ~/dotfiles
 | `~/.tmux.conf` | `linux/.tmux.conf` | Top transparent paired status bar, `1`-line scrolling, OSC 52 clipboard, `Ctrl+b a` |
 | `~/.gitconfig` | `linux/.gitconfig` | `delta` pager, line numbers, `zdiff3` conflicts, `push.autoSetupRemote` |
 | `~/.config/lazygit/config.yml` | `linux/lazygit-config.yml` | Cyan/rounded `lazygit` UI using `delta` as diff renderer |
+| `~/.config/lazydocker/config.yml` | `linux/lazydocker-config.yml` | Cyan/rounded `lazydocker` UI for managing Docker stacks |
+| `~/.config/btop/btop.conf` | `linux/btop.conf` | Seeded transparent `tokyo-night` system monitor config |
 | `~/.config/glow/glow.yml` | `linux/glow.yml` | Transparent `tokyo-night` Markdown renderer config for `glow` |
 | `~/.config/fresh/config.json` | `linux/fresh-config.json` | Settings, 1-line mouse scroll & `ty` Python LSP for `fresh` |
 | `~/.config/fresh/themes/tokyo-night-transparent.json` | `linux/fresh-theme.json` | Full transparent `tokyo-night` theme (sidebar, tabs, popups & editor) |
@@ -70,6 +72,8 @@ git clone git@github.com:Bouchet07/dotfiles.git ~/dotfiles
 * **`jq`** — Pretty-printer and query processor for `.json` and `.jsonl` files (`jq . run.json`, `jq '.val_loss' metrics.jsonl`).
 * **`gdu`** — Parallel interactive disk-usage analyzer.
   * `gdu .` or `gdu ~/datasets` — `↑`/`↓` to navigate, `Enter`/`→` to drill down, `←` to go back, `d` to delete, `q` to quit.
+* **`btop` (`bt`)** — Live CPU, core temperatures, RAM, disk I/O, and network monitor with transparent `tokyo-night` theme.
+* **`lazydocker` (`ld`)** — Full-screen interactive Docker & Compose TUI (logs, container stats, restart/stop/rebuild; auto-elevates via `sudo` when `/var/run/docker.sock` requires it).
 
 ### Git & GitHub
 * **Modern `git` (`2.56+`)** — Standalone prebuilt Git in `~/.local/bin/git` (replaces older distro Git).
@@ -78,7 +82,7 @@ git clone git@github.com:Bouchet07/dotfiles.git ~/dotfiles
 * **`gh`** — GitHub CLI for GitHub-hosted features (`gh repo create`, `gh repo clone`, `gh pr create`, `gh run list`).
 
 ### Tmux & Two-Dimension Workspace (`w` + `agy`)
-* **`tmux` + `tsetup`** — Two synced sessions with identical project slots (`1:bench  2:cpc  3:hermes  4:~`):
+* **`tmux` + `tsetup`** — Two synced sessions with host-aware project slots (`1:bench 2:cpc 3:hermes 4:~` on `hermes2`; `1:docker 2:pwa 3:dotfiles 4:~` on `tecnoserver`):
   * **`▸ w` (cyan)** — your project shells (`bash`).
   * **`▸ agy` (violet)** — your matching `agy --dangerously-skip-permissions` (`agyd`) agents.
   * `tsetup` — builds both `w` and `agy` sessions after a reboot (or attaches if already running).
@@ -93,8 +97,9 @@ git clone git@github.com:Bouchet07/dotfiles.git ~/dotfiles
 | Shortcut | Popup | Close / Hide |
 | :--- | :--- | :--- |
 | **`Ctrl+b g`** | **`lazygit`** for the current pane's repo | `q` |
-| **`Ctrl+b j`** | **`runs watch`** — live HTCondor jobs & queue monitor (`↑/↓` scroll, `a`/`f`/`p`/`n` filter) | `q` |
-| **`Ctrl+b u`** | **`runs nodes -w`** — live Hermes 2 GPU/CPU pool availability (`↑/↓` scroll, `f`/`g`/`d`/`m` filter) | `q` |
+| **`Ctrl+b b`** | **`btop`** — live CPU, temperatures, RAM, disk & network monitor | `q` |
+| **`Ctrl+b j`** | **`lazydocker`** *(on `tecnoserver`)* / **`runs watch`** *(on `hermes2`)* | `q` |
+| **`Ctrl+b u`** | **`btop`** *(on `tecnoserver`)* / **`runs nodes -w`** *(on `hermes2`)* | `q` |
 | **`Ctrl+b t`** | **Persistent Scratch Terminal** (Quake-mode shell; stays alive when hidden) | `Ctrl+b t` (hide) or `Ctrl+d` (kill) |
 | **`Ctrl+b y`** | **`gdu`** — interactive disk-usage browser on current folder | `q` |
 | **`Ctrl+b h`** | **This Help Guide** (`README.md` with search via `/`) | `q` |
