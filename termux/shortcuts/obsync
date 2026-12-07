@@ -1,0 +1,4 @@
+#!/data/data/com.termux/files/usr/bin/bash
+python "$HOME/storage/shared/obsidian/System/scripts/sync_vault.py" "$@"
+echo ""
+read -n 1 -s -r -p "Press any key to close..."

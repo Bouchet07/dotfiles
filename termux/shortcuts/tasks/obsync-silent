@@ -1,0 +1,7 @@
+#!/data/data/com.termux/files/usr/bin/bash
+termux-toast "Starting Obsidian sync..."
+if python "$HOME/storage/shared/obsidian/System/scripts/sync_vault.py"; then
+    termux-toast "Obsidian vault synced successfully!"
+else
+    termux-toast "Obsidian sync failed. Check terminal."
+fi
